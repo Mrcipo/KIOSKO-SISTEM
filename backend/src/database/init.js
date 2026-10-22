@@ -1,5 +1,6 @@
 const { getDb } = require('./db');
 const bcrypt = require('bcryptjs');
+const logger = require('../logger');
 
 function initDatabase() {
   const db = getDb();
@@ -91,13 +92,17 @@ function initDatabase() {
     db.exec("ALTER TABLE orders ADD COLUMN discount_amount REAL DEFAULT 0");
   }
 
-  // Seed default admin
-  const adminExists = db.prepare("SELECT id FROM users WHERE email = ?").get('admin@kiosko.com');
+  // Seed default admin (override ADMIN_EMAIL / ADMIN_PASSWORD outside of demos)
+  const adminEmail = process.env.ADMIN_EMAIL || 'admin@kiosko.com';
+  const adminExists = db.prepare("SELECT id FROM users WHERE email = ?").get(adminEmail);
   if (!adminExists) {
     const { v4: uuidv4 } = require('uuid');
-    const hash = bcrypt.hashSync('admin123', 10);
+    if (!process.env.ADMIN_PASSWORD) {
+      logger.warn('Admin inicial creado con la contraseña de demo; definí ADMIN_PASSWORD para un piloto real');
+    }
+    const hash = bcrypt.hashSync(process.env.ADMIN_PASSWORD || 'admin123', 10);
     db.prepare(`INSERT INTO users (id, name, email, password, role) VALUES (?, ?, ?, ?, ?)`)
-      .run(uuidv4(), 'Administrador', 'admin@kiosko.com', hash, 'admin');
+      .run(uuidv4(), 'Administrador', adminEmail, hash, 'admin');
   }
 
   // Seed categories

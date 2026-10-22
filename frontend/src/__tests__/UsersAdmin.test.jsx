@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import Users from '../pages/Users';
@@ -29,9 +29,11 @@ describe('Usuarios admin', () => {
 
     renderWithProviders(<Users />);
 
-    expect(await screen.findByText('Cliente Uno')).toBeInTheDocument();
+    // Rendered twice: mobile card + desktop table.
+    expect((await screen.findAllByText('Cliente Uno')).length).toBeGreaterThan(0);
     await user.click(screen.getAllByRole('button', { name: /desactivar/i }).at(-1));
-    await user.click(screen.getByRole('button', { name: /^desactivar$/i }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: /^desactivar$/i }));
 
     await waitFor(() => expect(mocks.api.patch).toHaveBeenCalledWith('/auth/users/user-1/toggle'));
   });
